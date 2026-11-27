@@ -1,0 +1,40 @@
+{
+  "version": "1.5.7",
+  "timestamp": "2026-11-25T00:00:00Z",
+  "system": {
+    "location": {
+      "site": "UDMI-LOCAL-SITE",
+      "section": "LAB-1"
+    },
+    "physical_tag": {
+      "asset": {
+        "guid": "ESP-1",
+        "site": "UDMI-LOCAL-SITE",
+        "name": "ESP-1"
+      }
+    }
+  },
+  "cloud": {
+    "auth_type": "ES256"
+  },
+  "pointset": {
+    "points": {
+      "led_status": {
+        "units": "No-units",
+        "ref": "gpio:2:out_inverted"
+      },
+      "button_state": {
+        "units": "No-units",
+        "ref": "gpio:14:in_pullup"
+      },
+      "ambient_light_sensor": {
+        "units": "Percent",
+        "ref": "adc:0:pct"
+      },
+      "dimmer_level": {
+        "units": "No-units",
+        "ref": "pwm:12"
+      }
+    }
+  }
+}

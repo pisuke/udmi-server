@@ -1,0 +1,28 @@
+{
+  "version": "1.5.7",
+  "timestamp": "2026-11-25T22:25:00Z",
+  "system": {
+    "min_loglevel": 200
+  },
+  "pointset": {
+    "sample_rate_sec": 5,
+    "sample_limit_sec": 1,
+    "points": {
+      "led_status": {
+        "ref": "gpio:2:out_inverted",
+        "set_value": true
+      },
+      "button_state": {
+        "ref": "gpio:14:in_pullup"
+      },
+      "ambient_light_sensor": {
+        "ref": "adc:0:pct",
+        "cov_increment": 1.0
+      },
+      "dimmer_level": {
+        "ref": "pwm:12",
+        "set_value": 512
+      }
+    }
+  }
+}

@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UDMI Live Inspector</title>
+  <link rel="icon" type="image/png" href="/static/udmi_logo.png" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1a2333;
+      --border: #263248;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --purple: #a78bfa;
+      --rose: #fb7185;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-title {
+      display: flex;
+      flex-direction: column;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .brand-title span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    select, button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, select:hover {
+      border-color: var(--accent);
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rose);
+    }
+    .dot.ok { background: var(--green); }
+
+    main {
+      padding: 18px 20px 32px;
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1100px) {
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .badge-telemetry { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
+    .badge-state     { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .badge-config    { background: rgba(167, 139, 250, 0.16); color: var(--purple); }
+    .badge-system    { background: rgba(245, 158, 11, 0.16); color: var(--amber); }
+
+    .meta-time {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .card-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .kv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .kv-table th, .kv-table td {
+      text-align: left;
+      padding: 5px 6px;
+      border-bottom: 1px solid rgba(38, 50, 72, 0.6);
+    }
+    .kv-table th {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .kv-table td.val {
+      font-family: var(--mono);
+      text-align: right;
+      color: var(--accent);
+    }
+    pre.json-box {
+      margin: 0;
+      padding: 10px;
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      overflow: auto;
+      max-height: 260px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .json-key   { color: #7dd3fc; }
+    .json-str   { color: #86efac; }
+    .json-num   { color: #fbbf24; }
+    .json-bool  { color: #c4b5fd; }
+    .json-null  { color: #fda4af; }
+    .json-punct { color: #64748b; }
+
+    .editor-wrap {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      min-height: 220px;
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      resize: vertical;
+    }
+    .editor-wrap:focus-within {
+      border-color: var(--accent);
+    }
+    .editor-highlight,
+    textarea.editor-textarea {
+      margin: 0;
+      padding: 12px;
+      width: 100%;
+      height: 100%;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      tab-size: 2;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow: auto;
+      border: 0;
+      box-sizing: border-box;
+    }
+    .editor-highlight {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: #cbd5e1;
+      z-index: 1;
+    }
+    textarea.editor-textarea {
+      position: relative;
+      z-index: 2;
+      background: transparent;
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+      caret-color: #e6edf7;
+      resize: none;
+      outline: none;
+    }
+    textarea.editor-textarea::selection {
+      background: rgba(56, 189, 248, 0.25);
+      color: transparent;
+      -webkit-text-fill-color: transparent;
+    }
+    .empty {
+      color: var(--muted);
+      font-style: italic;
+      font-size: 12.5px;
+    }
+
+    .stream-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .pill.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .stream-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stream-item {
+      background: #080c13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .stream-item-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      flex-wrap: wrap;
+    }
+    .topic {
+      font-family: var(--mono);
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .dev-tag {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--text);
+    }
+    .stream-payload {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: var(--mono);
+      width: 150px;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .btn-primary:hover {
+      background: #0369a1;
+    }
+    .editor-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .feedback {
+      font-size: 12.5px;
+      font-family: var(--mono);
+    }
+    .feedback.ok { color: var(--green); }
+    .feedback.err { color: var(--rose); }
+    .brand-logo {
+      height: 36px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .tab-panel.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <!-- UDMI Logo (top-left corner) -->
+      <img src="/static/udmi_logo.png" alt="UDMI Logo" class="brand-logo" />
+      <div class="brand-title">
+        <h1>Live Message Inspector</h1>
+        <span>Real-time Telemetry, State &amp; Config</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label for="registrySelect" style="color: var(--muted); font-size: 12px;">Registry:</label>
+      <select id="registrySelect">
+        <option value="__all__">All Registries</option>
+      </select>
+      <label for="deviceSelect" style="color: var(--muted); font-size: 12px;">Device:</label>
+      <select id="deviceSelect">
+        <option value="__all__">All Devices (latest)</option>
+      </select>
+      <span class="status-pill" id="wsStatus">
+        <span class="dot" id="wsDot"></span>
+        <span id="wsLabel">Connecting...</span>
+      </span>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs-bar" role="tablist">
+      <button class="tab-btn active" data-tab="live" type="button" role="tab">Live Information</button>
+      <button class="tab-btn" data-tab="config" type="button" role="tab">Config Editor</button>
+    </nav>
+
+    <div id="tab-live" class="tab-panel active">
+    <section class="grid-3">
+      <!-- Live Telemetry -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="badge badge-telemetry">Telemetry</span>
+            <span>events/pointset</span>
+          </div>
+          <span class="meta-time" id="telTime">—</span>
+        </div>
+        <div class="card-body">
+          <div id="telTableWrap"><span class="empty">Waiting for pointset telemetry...</span></div>
+          <pre class="json-box" id="telJson">{}</pre>
+        </div>
+      </div>
+
+      <!-- Live State -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="badge badge-state">State</span>
+            <span>/state</span>
+          </div>
+          <span class="meta-time" id="stateTime">—</span>
+        </div>
+        <div class="card-body">
+          <div id="stateTableWrap"><span class="empty">Waiting for device state...</span></div>
+          <pre class="json-box" id="stateJson">{}</pre>
+        </div>
+      </div>
+
+      <!-- Live Config -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="badge badge-config">Config</span>
+            <span>/config</span>
+          </div>
+          <span class="meta-time" id="cfgTime">—</span>
+        </div>
+        <div class="card-body">
+          <div id="cfgTableWrap"><span class="empty">Waiting for device config...</span></div>
+          <pre class="json-box" id="cfgJson">{}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Message Stream -->
+    <section class="card">
+      <div class="card-header stream-toolbar">
+        <div class="card-title">Live MQTT Message Stream</div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div class="pills" id="typeFilters">
+            <button class="pill active" data-type="all">All</button>
+            <button class="pill" data-type="telemetry">Telemetry</button>
+            <button class="pill" data-type="state">State</button>
+            <button class="pill" data-type="config">Config</button>
+            <button class="pill" data-type="system">System</button>
+          </div>
+          <button id="pauseBtn">Pause</button>
+          <button id="clearBtn">Clear</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="stream-list" id="streamList">
+          <span class="empty">No messages received yet.</span>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <div id="tab-config" class="tab-panel">
+    <!-- Config Editor -->
+    <section class="card">
+      <div class="card-header editor-toolbar">
+        <div class="card-title">
+          <span class="badge badge-config">Config Editor</span>
+          <span class="topic" id="cfgTopicPreview">/devices/ESP-1/config</span>
+        </div>
+        <div class="editor-toolbar">
+          <label for="cfgTargetRegistry" style="color: var(--muted); font-size: 12px;">Registry:</label>
+          <input type="text" id="cfgTargetRegistry" value="default" placeholder="default or registry_id" />
+          <label for="cfgTargetDevice" style="color: var(--muted); font-size: 12px;">Device:</label>
+          <input type="text" id="cfgTargetDevice" value="ESP-1" placeholder="device_id" />
+          <label for="cfgTemplateSelect" style="color: var(--muted); font-size: 12px;">Template:</label>
+          <select id="cfgTemplateSelect">
+            <option value="esp8266_full">ESP8266 Full Pointset (ref + set_value)</option>
+            <option value="led_on">Turn LED On (led_status: true)</option>
+            <option value="led_off">Turn LED Off (led_status: false)</option>
+            <option value="fast_telemetry">Fast Telemetry (2s sample rate)</option>
+            <option value="debug_logging">System Debug Logging (min_loglevel: 100)</option>
+            <option value="clone_active">Clone Active Device Config</option>
+          </select>
+          <button id="cfgRefreshTsBtn" type="button">Refresh Timestamp</button>
+          <button id="cfgFormatBtn" type="button">Format JSON</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="editor-wrap">
+          <pre id="cfgEditorHighlight" class="editor-highlight" aria-hidden="true"></pre>
+          <textarea id="cfgEditor" class="editor-textarea" spellcheck="false"></textarea>
+        </div>
+        <div class="editor-footer">
+          <div style="display:flex; align-items:center; gap:14px;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); cursor:pointer;">
+              <input type="checkbox" id="cfgRetain" checked />
+              Retained message
+            </label>
+            <span id="cfgFeedback" class="feedback"></span>
+          </div>
+          <button id="cfgSendBtn" class="btn-primary" type="button">Send Config</button>
+        </div>
+      </div>
+    </section>
+    </div>
+  </main>
+
+  <script>
+    const devices = {};
+    let history = [];
+    let selectedRegistry = "__all__";
+    let selectedDevice = "__all__";
+    let typeFilter = "all";
+    let paused = false;
+
+    const registrySelect = document.getElementById("registrySelect");
+    const deviceSelect = document.getElementById("deviceSelect");
+
+    // --- Tab switching ---
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+      });
+    });
+    const wsDot = document.getElementById("wsDot");
+    const wsLabel = document.getElementById("wsLabel");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const streamList = document.getElementById("streamList");
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function highlightJson(text) {
+      const tokenRe = /("(?:\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(?:\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g;
+      let out = "";
+      let lastIndex = 0;
+      let match;
+      while ((match = tokenRe.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+          out += escapeHtml(text.slice(lastIndex, match.index));
+        }
+        const tok = match[0];
+        let cls = "json-punct";
+        if (tok[0] === '"') {
+          cls = tok.endsWith(":") ? "json-key" : "json-str";
+        } else if (tok === "true" || tok === "false") {
+          cls = "json-bool";
+        } else if (tok === "null") {
+          cls = "json-null";
+        } else if (/^-?\d/.test(tok)) {
+          cls = "json-num";
+        }
+        out += `<span class="${cls}">${escapeHtml(tok)}</span>`;
+        lastIndex = tokenRe.lastIndex;
+      }
+      if (lastIndex < text.length) {
+        out += escapeHtml(text.slice(lastIndex));
+      }
+      return out;
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      try {
+        return new Date(iso).toLocaleTimeString();
+      } catch {
+        return iso;
+      }
+    }
+
+    function refreshDeviceDropdown() {
+      const regs = [...new Set(Object.values(devices).map((d) => d.registry_id || "default"))].sort();
+      const curReg = registrySelect.value;
+      registrySelect.innerHTML = '<option value="__all__">All Registries</option>';
+      for (const r of regs) {
+        const opt = document.createElement("option");
+        opt.value = r;
+        opt.textContent = r;
+        registrySelect.appendChild(opt);
+      }
+      if (regs.includes(curReg)) {
+        registrySelect.value = curReg;
+      } else {
+        registrySelect.value = "__all__";
+        selectedRegistry = "__all__";
+      }
+
+      const entries = Object.values(devices)
+        .filter((d) => selectedRegistry === "__all__" || (d.registry_id || "default") === selectedRegistry)
+        .sort((a, b) => (a.key || "").localeCompare(b.key || ""));
+      const keys = entries.map((d) => d.key || `${d.registry_id || "default"}/${d.device_id}`);
+      const current = deviceSelect.value;
+      deviceSelect.innerHTML = '<option value="__all__">All Devices (latest)</option>';
+      for (const d of entries) {
+        const key = d.key || `${d.registry_id || "default"}/${d.device_id}`;
+        const opt = document.createElement("option");
+        opt.value = key;
+        opt.textContent = selectedRegistry === "__all__" ? `${d.registry_id || "default"} / ${d.device_id}` : d.device_id;
+        deviceSelect.appendChild(opt);
+      }
+      if (keys.includes(current)) {
+        deviceSelect.value = current;
+      } else if (keys.length === 1 && selectedDevice === "__all__") {
+        deviceSelect.value = keys[0];
+        selectedDevice = keys[0];
+      } else {
+        deviceSelect.value = "__all__";
+        selectedDevice = "__all__";
+      }
+    }
+
+    function getActiveDeviceEntry() {
+      if (selectedDevice !== "__all__" && devices[selectedDevice]) {
+        return devices[selectedDevice];
+      }
+      const entries = Object.values(devices).filter(
+        (d) => selectedRegistry === "__all__" || (d.registry_id || "default") === selectedRegistry
+      );
+      return entries.length ? entries[0] : null;
+    }
+
+    function renderPanels() {
+      const dev = getActiveDeviceEntry();
+      const devLabel = dev ? `${dev.registry_id || "default"}/${dev.device_id}` : "";
+
+      // Telemetry panel
+      const tel = dev?.telemetry;
+      document.getElementById("telTime").textContent = tel ? `${devLabel} · ${fmtTime(tel.received_at)}` : "—";
+      document.getElementById("telJson").innerHTML = highlightJson(tel ? JSON.stringify(tel.payload, null, 2) : "{}");
+      const pts = tel?.payload?.points;
+      if (pts && typeof pts === "object") {
+        const rows = Object.entries(pts).map(([k, v]) =>
+          `<tr><td>${escapeHtml(k)}</td><td class="val">${escapeHtml(JSON.stringify(v?.present_value ?? "—"))}</td></tr>`
+        ).join("");
+        document.getElementById("telTableWrap").innerHTML =
+          `<table class="kv-table"><thead><tr><th>Point</th><th style="text-align:right">present_value</th></tr></thead><tbody>${rows}</tbody></table>`;
+      } else {
+        document.getElementById("telTableWrap").innerHTML = '<span class="empty">Waiting for pointset telemetry...</span>';
+      }
+
+      // State panel
+      const st = dev?.state;
+      document.getElementById("stateTime").textContent = st ? `${devLabel} · ${fmtTime(st.received_at)}` : "—";
+      document.getElementById("stateJson").innerHTML = highlightJson(st ? JSON.stringify(st.payload, null, 2) : "{}");
+      if (st?.payload) {
+        const sys = st.payload.system || {};
+        const ps = st.payload.pointset || {};
+        const rows = [
+          ["operational", sys.operation?.operational ?? "—"],
+          ["last_config", sys.last_config ?? "—"],
+          ["state_etag", ps.state_etag ?? "—"],
+          ["firmware", sys.software?.firmware ?? "—"],
+          ["status", sys.status?.message ?? sys.status?.level ?? "—"],
+        ].map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="val">${escapeHtml(v)}</td></tr>`).join("");
+        document.getElementById("stateTableWrap").innerHTML = `<table class="kv-table"><tbody>${rows}</tbody></table>`;
+      } else {
+        document.getElementById("stateTableWrap").innerHTML = '<span class="empty">Waiting for device state...</span>';
+      }
+
+      // Config panel
+      const cfg = dev?.config;
+      document.getElementById("cfgTime").textContent = cfg ? `${devLabel} · ${fmtTime(cfg.received_at)}` : "—";
+      document.getElementById("cfgJson").innerHTML = highlightJson(cfg ? JSON.stringify(cfg.payload, null, 2) : "{}");
+      if (cfg?.payload) {
+        const ps = cfg.payload.pointset || {};
+        const pts = ps.points || {};
+        const rows = [
+          ["timestamp", cfg.payload.timestamp ?? "—"],
+          ["sample_rate_sec", ps.sample_rate_sec ?? "—"],
+          ["sample_limit_sec", ps.sample_limit_sec ?? "—"],
+          ["points", Object.keys(pts).join(", ") || "—"],
+        ].map(([k, v]) => `<tr><td>${escapeHtml(k)}</td><td class="val">${escapeHtml(v)}</td></tr>`).join("");
+        document.getElementById("cfgTableWrap").innerHTML = `<table class="kv-table"><tbody>${rows}</tbody></table>`;
+      } else {
+        document.getElementById("cfgTableWrap").innerHTML = '<span class="empty">Waiting for device config...</span>';
+      }
+    }
+
+    function renderStream() {
+      const filtered = history.filter((ev) => {
+        const evReg = ev.registry_id || "default";
+        const evKey = ev.device_key || `${evReg}/${ev.device_id}`;
+        if (selectedRegistry !== "__all__" && evReg !== selectedRegistry) return false;
+        if (selectedDevice !== "__all__" && evKey !== selectedDevice) return false;
+        if (typeFilter !== "all" && ev.type !== typeFilter) return false;
+        return true;
+      }).slice(0, 80);
+
+      if (!filtered.length) {
+        streamList.innerHTML = '<span class="empty">No matching messages.</span>';
+        return;
+      }
+
+      streamList.innerHTML = filtered.map((ev) => {
+        const badgeCls = `badge-${ev.type}`;
+        const retainedTag = ev.retained ? '<span class="badge" style="background:#1e293b;color:#94a3b8;">retained</span>' : "";
+        const regTag = `<span class="badge" style="background:rgba(56,189,248,0.1);color:#7dd3fc;">${escapeHtml(ev.registry_id || "default")}</span>`;
+        return `
+          <div class="stream-item">
+            <div class="stream-item-head">
+              <span class="badge ${badgeCls}">${escapeHtml(ev.type)}</span>
+              ${retainedTag}
+              ${regTag}
+              <span class="dev-tag">${escapeHtml(ev.device_id)}</span>
+              <span class="topic">${escapeHtml(ev.topic)}</span>
+              <span class="meta-time" style="margin-left:auto">${escapeHtml(fmtTime(ev.received_at))}</span>
+            </div>
+            <div class="stream-payload">${highlightJson(JSON.stringify(ev.payload))}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyEvent(ev) {
+      const reg = ev.registry_id || "default";
+      const key = ev.device_key || `${reg}/${ev.device_id}`;
+      if (!devices[key]) {
+        devices[key] = { key, registry_id: reg, device_id: ev.device_id, telemetry: null, state: null, config: null, system: null };
+      }
+      if (["telemetry", "state", "config", "system"].includes(ev.type)) {
+        devices[key][ev.type] = ev;
+      }
+      history.unshift(ev);
+      if (history.length > 250) history.pop();
+    }
+
+    registrySelect.addEventListener("change", () => {
+      selectedRegistry = registrySelect.value;
+      refreshDeviceDropdown();
+      if (selectedRegistry !== "__all__") {
+        cfgTargetRegistry.value = selectedRegistry;
+        updateTopicPreview();
+      }
+      renderPanels();
+      renderStream();
+    });
+
+    deviceSelect.addEventListener("change", () => {
+      selectedDevice = deviceSelect.value;
+      if (selectedDevice !== "__all__" && devices[selectedDevice]) {
+        cfgTargetRegistry.value = devices[selectedDevice].registry_id || "default";
+        cfgTargetInput.value = devices[selectedDevice].device_id;
+        updateTopicPreview();
+      }
+      renderPanels();
+      renderStream();
+    });
+
+    // --- Config Editor & Templates ---
+    const cfgTargetRegistry = document.getElementById("cfgTargetRegistry");
+    const cfgTargetInput = document.getElementById("cfgTargetDevice");
+    const cfgTopicPreview = document.getElementById("cfgTopicPreview");
+    const cfgTemplateSelect = document.getElementById("cfgTemplateSelect");
+    const cfgEditor = document.getElementById("cfgEditor");
+    const cfgEditorHighlight = document.getElementById("cfgEditorHighlight");
+    const cfgRetain = document.getElementById("cfgRetain");
+    const cfgFeedback = document.getElementById("cfgFeedback");
+
+    function syncEditorHighlight() {
+      const val = cfgEditor.value;
+      // Trailing newline prevents last-line scroll mismatch in overlay <pre>
+      cfgEditorHighlight.innerHTML = highlightJson(val.endsWith("\n") ? val + " " : val);
+    }
+
+    cfgEditor.addEventListener("input", syncEditorHighlight);
+    cfgEditor.addEventListener("scroll", () => {
+      cfgEditorHighlight.scrollTop = cfgEditor.scrollTop;
+      cfgEditorHighlight.scrollLeft = cfgEditor.scrollLeft;
+    });
+
+    function updateTopicPreview() {
+      const reg = cfgTargetRegistry.value.trim() || "default";
+      const dev = cfgTargetInput.value.trim() || "<device_id>";
+      cfgTopicPreview.textContent = reg === "default" ? `/devices/${dev}/config` : `/r/${reg}/d/${dev}/config`;
+    }
+
+    cfgTargetRegistry.addEventListener("input", updateTopicPreview);
+    cfgTargetInput.addEventListener("input", updateTopicPreview);
+
+    function isoNow() {
+      return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    function buildTemplate(name) {
+      const ts = isoNow();
+      switch (name) {
+        case "esp8266_full":
+          return {
+            version: "1.5.7",
+            timestamp: ts,
+            system: { min_loglevel: 200 },
+            pointset: {
+              sample_rate_sec: 5,
+              sample_limit_sec: 1,
+              points: {
+                led_status: { ref: "gpio:2:out_inverted", set_value: true },
+                button_state: { ref: "gpio:14:in_pullup" },
+                ambient_light_sensor: { ref: "adc:0:pct", cov_increment: 1.0 },
+                dimmer_level: { ref: "pwm:12", set_value: 512 },
+              },
+            },
+          };
+        case "led_on":
+          return {
+            version: "1.5.7",
+            timestamp: ts,
+            pointset: {
+              points: {
+                led_status: { ref: "gpio:2:out_inverted", set_value: true },
+              },
+            },
+          };
+        case "led_off":
+          return {
+            version: "1.5.7",
+            timestamp: ts,
+            pointset: {
+              points: {
+                led_status: { ref: "gpio:2:out_inverted", set_value: false },
+              },
+            },
+          };
+        case "fast_telemetry":
+          return {
+            version: "1.5.7",
+            timestamp: ts,
+            system: { min_loglevel: 200 },
+            pointset: {
+              sample_rate_sec: 2,
+              sample_limit_sec: 1,
+              points: {
+                ambient_light_sensor: { ref: "adc:0:pct", cov_increment: 0.5 },
+                button_state: { ref: "gpio:14:in_pullup" },
+              },
+            },
+          };
+        case "debug_logging":
+          return {
+            version: "1.5.7",
+            timestamp: ts,
+            system: { min_loglevel: 100 },
+            pointset: {
+              sample_rate_sec: 10,
+              sample_limit_sec: 2,
+            },
+          };
+        case "clone_active": {
+          const reg = cfgTargetRegistry.value.trim() || "default";
+          const target = cfgTargetInput.value.trim();
+          const activeCfg = devices[`${reg}/${target}`]?.config?.payload;
+          if (activeCfg && typeof activeCfg === "object") {
+            return { ...activeCfg, timestamp: ts };
+          }
+          return { version: "1.5.7", timestamp: ts, system: { min_loglevel: 200 } };
+        }
+        default:
+          return { version: "1.5.7", timestamp: ts };
+      }
+    }
+
+    function setFeedback(msg, isOk) {
+      cfgFeedback.textContent = msg;
+      cfgFeedback.className = `feedback ${isOk ? "ok" : "err"}`;
+    }
+
+    function loadSelectedTemplate() {
+      cfgEditor.value = JSON.stringify(buildTemplate(cfgTemplateSelect.value), null, 2);
+      syncEditorHighlight();
+      cfgFeedback.textContent = "";
+    }
+
+    cfgTemplateSelect.addEventListener("change", loadSelectedTemplate);
+
+    document.getElementById("cfgRefreshTsBtn").addEventListener("click", () => {
+      try {
+        const obj = JSON.parse(cfgEditor.value);
+        obj.timestamp = isoNow();
+        cfgEditor.value = JSON.stringify(obj, null, 2);
+        syncEditorHighlight();
+        setFeedback("Updated timestamp.", true);
+      } catch (err) {
+        setFeedback(`Invalid JSON: ${err.message}`, false);
+      }
+    });
+
+    document.getElementById("cfgFormatBtn").addEventListener("click", () => {
+      try {
+        const obj = JSON.parse(cfgEditor.value);
+        cfgEditor.value = JSON.stringify(obj, null, 2);
+        syncEditorHighlight();
+        setFeedback("Valid JSON.", true);
+      } catch (err) {
+        setFeedback(`Invalid JSON: ${err.message}`, false);
+      }
+    });
+
+    document.getElementById("cfgSendBtn").addEventListener("click", async () => {
+      const reg = cfgTargetRegistry.value.trim() || "default";
+      const target = cfgTargetInput.value.trim();
+      if (!target) {
+        setFeedback("Please enter a target device_id.", false);
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(cfgEditor.value);
+      } catch (err) {
+        setFeedback(`Invalid JSON: ${err.message}`, false);
+        return;
+      }
+      try {
+        const url = reg === "default"
+          ? `/api/config/${encodeURIComponent(target)}`
+          : `/api/registries/${encodeURIComponent(reg)}/devices/${encodeURIComponent(target)}/config`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ config: parsed, retain: cfgRetain.checked }),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          setFeedback(`Published to ${data.topic} (retained=${data.retained})`, true);
+        } else {
+          setFeedback(data.error || `HTTP ${res.status}`, false);
+        }
+      } catch (err) {
+        setFeedback(`Request failed: ${err.message}`, false);
+      }
+    });
+
+    loadSelectedTemplate();
+
+    document.getElementById("typeFilters").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("pill")) return;
+      document.querySelectorAll("#typeFilters .pill").forEach((p) => p.classList.remove("active"));
+      e.target.classList.add("active");
+      typeFilter = e.target.dataset.type;
+      renderStream();
+    });
+
+    pauseBtn.addEventListener("click", () => {
+      paused = !paused;
+      pauseBtn.textContent = paused ? "Resume" : "Pause";
+    });
+
+    clearBtn.addEventListener("click", () => {
+      history = [];
+      renderStream();
+    });
+
+    function connectWs() {
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const ws = new WebSocket(`${proto}//${location.host}/ws`);
+      ws.onopen = () => {
+        wsDot.classList.add("ok");
+        wsLabel.textContent = "Live";
+      };
+      ws.onclose = () => {
+        wsDot.classList.remove("ok");
+        wsLabel.textContent = "Reconnecting...";
+        setTimeout(connectWs, 2000);
+      };
+      ws.onmessage = (msg) => {
+        const data = JSON.parse(msg.data);
+        if (data.kind === "snapshot") {
+          Object.assign(devices, data.devices || {});
+          history = data.history || [];
+          refreshDeviceDropdown();
+          renderPanels();
+          renderStream();
+        } else if (data.kind === "message" && !paused) {
+          applyEvent(data.event);
+          refreshDeviceDropdown();
+          renderPanels();
+          renderStream();
+        }
+      };
+    }
+
+    connectWs();
+  </script>
+</body>
+</html>

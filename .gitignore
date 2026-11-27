@@ -1,0 +1,8 @@
+.env
+.docker-empty/
+__pycache__/
+*.pyc
+mosquitto/data/*
+!mosquitto/data/.gitkeep
+mosquitto/log/*
+!mosquitto/log/.gitkeep

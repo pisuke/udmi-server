@@ -1,0 +1,26 @@
+{
+  "version": "1.5.7",
+  "timestamp": "2026-11-27T00:00:00Z",
+  "system": {
+    "location": {
+      "site": "US-NYC-LAB2",
+      "section": "FLOOR-2"
+    },
+    "physical_tag": {
+      "asset": {
+        "guid": "ESP-2",
+        "site": "US-NYC-LAB2",
+        "name": "ESP-2"
+      }
+    }
+  },
+  "cloud": {
+    "auth_type": "ES256"
+  },
+  "pointset": {
+    "points": {
+      "led_status": { "units": "No-units", "ref": "gpio:2:out_inverted" },
+      "ambient_light_sensor": { "units": "Percent", "ref": "adc:0:pct" }
+    }
+  }
+}
